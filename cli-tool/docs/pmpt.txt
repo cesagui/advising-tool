@@ -1,0 +1,85 @@
+That is a meaty project! ASSIST.org is notorious for its complex "articulation" logic (the sequences and series), so breaking this into a modular, testable pipeline is the only way to keep your sanity.
+
+By splitting this into **five distinct prompts**, you can build and unit-test each layer—from basic API connectivity to the nightmare-fuel of "Many-to-Many" course logic—before moving to the next.
+
+---
+
+### Prompt 1: The Identity & Config Layer
+
+**Focus:** ID Mapping and Environment Setup.
+
+**Task:** Create a Python class `AssistIdentityManager` that interacts with the ASSIST.org API.
+Methods: >     * `get_institution_id(name: str)`: Fetches `/api/institutions` and returns the `institutionId` for a given string (e.g., "De Anza College").
+`get_academic_year_id(year_string: str)`: Fetches `/api/academicYears` and returns the ID for "2025-2026".
+**Technical Requirements:** Implement robust error handling for name mismatches and use `requests` or `httpx`.
+**Unit Test Goal:** Mock the API response and verify that passing "UC Davis" returns the correct integer ID.
+> 
+> 
+
+### Prompt 2: The Agreement Discovery Layer
+
+**Focus:** Navigating the "Breadcrumb" path to find the specific major key.
+
+> **Task:** Create a module `AssistAgreementFinder` that uses institutional IDs to find a specific major's agreement key.
+> * **Logic:** >     1. Call `/api/agreements/categories` to confirm "Major" exists.
+> 2. Call `/api/agreements` using `receivingInstitutionId`, `sendingInstitutionId`, and `academicYearId`.
+> 3. Filter the results to find the specific `key` for a given major string (e.g., "Computer Science, B.S.").
+> * **Unit Test Goal:** Verify that given two IDs and a major name, the function returns the correct `artifactId` or `key`.
+> 
+> 
+
+### Prompt 3: The Artifact Extraction Layer
+
+**Focus:** Handling the "JSON vs. PDF" fork in the road.
+
+> **Task:** Build a `DataFetcher` that takes an `artifactId` and retrieves the raw data.
+> * **Requirement:** If the API returns a JSON artifact, return the raw dictionary. If it returns a PDF URL, implement a placeholder function using `pdfplumber` or a Gemini Flash call to extract text into a structured format.
+> * **Unit Test Goal:** Test the branching logic—ensure it correctly identifies the file type and routes it to the correct parser.
+> 
+> 
+
+### Prompt 4: The Logic Engine (The "Hard" Part)
+
+**Focus:** Parsing "Series," "Options," and "Conjunctions."
+
+> **Task:** Design a `RequirementParser` function to handle nested course logic.
+> * **Input:** A snippet of the `templateItems` JSON from an ASSIST artifact.
+> * **Logic Handling:**
+> * **Conjunctions:** Parse `AND` vs `OR`.
+> * **Groupings:** Handle "Series" (e.g., 3 CC courses = 1 University course).
+> * **Side-by-Side:** Map `sendingInstitution` courses to `receivingInstitution` courses.
+> 
+> 
+> * **Output:** A list of "Articulation Objects" containing `required_course`, `equivalent_courses`, and `logic_type`.
+> * **Unit Test Goal:** Provide a complex mock JSON (one UC course vs. a sequence of three CC courses) and assert that the output lists all three CC courses as a "Series."
+> 
+> 
+
+### Prompt 5: The Formatter & CLI
+
+**Focus:** Orchestration and Output.
+
+> **Task:** Create a main script `assist_scraper.py` that ties the previous modules together.
+> * **Functionality:** Accept the 4 user inputs (CC, University, Major, Year), run the pipeline, and output a clean, flattened JSON or Markdown table.
+> * **Output Fields:** `University Course`, `CC Course(s)`, `Requirement Status` (Required/Optional/Series).
+> * **Unit Test Goal:** An integration test that runs the full flow using a small set of "Golden" mock data.
+> 
+> 
+
+---
+
+### Addressing your Logic Question: How to handle "AND/OR"
+
+In Python, the best way to handle the nested relationships in ASSIST’s JSON is to represent them as a **Recursive Tree** or a **Nested List of Dicts**.
+
+In the `templateItems` array:
+
+1. Look for the `articulation` object.
+2. Within that, you will often find `sending` and `receiving` course arrays.
+3. **The Key:** Check the `conjunction` property.
+* If `conjunction` is `AND`, you wrap the course list in a "Required Series."
+* If `conjunction` is `OR`, you treat them as "Option A/Option B."
+
+
+
+**Would you like me to generate the specific Python code for "Prompt 4" to show you how to parse that nested JSON logic?**

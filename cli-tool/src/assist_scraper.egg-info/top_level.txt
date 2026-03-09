@@ -1,0 +1,5 @@
+assist_agreement
+assist_fetcher
+assist_identity
+assist_parser
+assist_scraper
